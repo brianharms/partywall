@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partywall — every phone is a camera, the wall is where it lands</title>
+<meta name="description" content="Guests scan a QR, an AI doorman checks every photo against your house rules, and the good ones land on the wall — live.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous"></script>
+<style>
+:root{--room:#191410;--paper:#fbf4e7;--card:#fffdf7;--silk:#c9b9a6;--muted:#8a7c6c;--ink:#241c14;--wax:#c8372d;--wax-deep:#8f2119;--tail:#e8b62c;--line:rgba(36,28,20,.12);
+--disp:"Fraunces",serif;--body:"Instrument Sans",sans-serif;--mono:"Spline Sans Mono",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 8px}
+.mark{font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:-.01em}
+.mark em{font-style:normal;color:var(--wax)}
+.tag{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.hero{padding:44px 0 10px}
+.hero h1{font-family:var(--disp);font-weight:600;font-size:clamp(30px,5.2vw,52px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;max-width:16ch}
+.hero p{color:var(--muted);font-size:17px;max-width:52ch;margin:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:30px 0 60px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 1px 0 rgba(36,28,20,.04)}
+.card h2{font-family:var(--disp);font-weight:600;font-size:22px;margin:0 0 4px}
+.card .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+input,textarea{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:var(--body);font-size:15px;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--tail);outline-offset:0;border-color:transparent}
+textarea{min-height:110px;resize:vertical}
+.btn{display:inline-block;border:none;border-radius:10px;padding:13px 20px;font-family:var(--body);font-weight:600;font-size:15px;cursor:pointer;background:var(--wax);color:#fff}
+.btn:hover{background:var(--wax-deep)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:8px}
+.btn.approve{background:#2c6e49}.btn.reject{background:transparent;color:var(--wax);border:1px solid var(--wax)}
+.err{color:var(--wax);font-size:13px;min-height:18px;margin-top:8px}
+.hidden{display:none!important}
+/* console */
+#console{padding:10px 0 80px}
+.conhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin:10px 0 4px}
+.conhead h2{font-family:var(--disp);font-size:32px;font-weight:600;margin:0}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.chip.live{color:#2c6e49;border-color:#2c6e4933;background:#2c6e490d}
+.chip.ended{color:var(--wax)}
+.linkrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+.linkcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.linkcard b{display:block;font-size:14px;margin-bottom:2px}
+.linkcard .u{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all;display:block;margin:4px 0 10px}
+.qrbox{display:flex;gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 20px}
+.qrbox img{width:120px;height:120px;image-rendering:pixelated;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:18px}
+.ph{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ph img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eee}
+.ph .m{padding:10px 12px;font-size:13px}
+.ph .s{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.s.pending{color:#a07d1c}.s.approved{color:#2c6e49}.s.rejected{color:var(--wax)}
+.ph .r{color:var(--muted);font-size:12px;margin:2px 0 8px;min-height:14px}
+.tabs{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap}
+.tab{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--muted)}
+.tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.rules-line{display:flex;gap:10px;align-items:flex-start;margin:8px 0 0}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13px}
+footer a{color:inherit}
+.doorman{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px}
+.doorman b{color:#2c6e49}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">party<em>wall</em></div>
+    <div class="tag">a ritual industries experiment</div>
+  </header>
+
+  <section id="home">
+    <div class="hero">
+      <h1>Every phone at the party is a camera. This wall is where it lands.</h1>
+      <p>Guests scan a small QR and send photos straight from their phones. An AI doorman checks each one against your house rules — written in plain English — and the good ones appear on the projected wall, live. Afterward, the whole night bundles into a keepsake.</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h2>Start a wall</h2>
+        <p class="sub">Takes about thirty seconds. No account — you get a host code instead. Keep it.</p>
+        <label for="c-name">Event name</label>
+        <input id="c-name" placeholder="Maya's Birthday">
+        <label for="c-host">Your name (optional)</label>
+        <input id="c-host" placeholder="Alex & Sam">
+        <label for="c-rules">House rules — plain English, the doorman reads these</label>
+        <textarea id="c-rules" placeholder="Only photos from tonight. Nothing embarrassing of Maya. Blurry is fine if it's funny. No screenshots."></textarea>
+        <div style="margin-top:18px"><button class="btn" id="c-go">Create the wall</button></div>
+        <div class="err" id="c-err"></div>
+      </div>
+      <div class="card">
+        <h2>Open your wall</h2>
+        <p class="sub">Already running one? Enter the event id and your host code.</p>
+        <label for="o-id">Event id</label>
+        <input id="o-id" placeholder="e.g. 3fa92c11" autocapitalize="off">
+        <label for="o-code">Host code</label>
+        <input id="o-code" placeholder="e.g. K7MPQ2" autocapitalize="characters">
+        <div style="margin-top:18px"><button class="btn ghost" id="o-go">Open console</button></div>
+        <div class="err" id="o-err"></div>
+        <div id="recent"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="console" class="hidden">
+    <div class="conhead">
+      <h2 id="ev-name"></h2>
+      <span class="chip" id="ev-status"></span>
+      <span class="chip">id <span id="ev-id"></span></span>
+      <span class="chip">code <span id="ev-code"></span></span>
+    </div>
+    <div class="doorman" id="doorman">doorman: checking…</div>
+
+    <div class="linkrow">
+      <div class="linkcard"><b>Guest link</b><span class="u" id="u-guest"></span><button class="btn small ghost" data-copy="u-guest">Copy</button> <a class="btn small ghost" id="a-guest" target="_blank">Open</a></div>
+      <div class="linkcard"><b>The wall</b><span class="u" id="u-wall"></span><button class="btn small ghost" data-copy="u-wall">Copy</button> <a class="btn small ghost" id="a-wall" target="_blank">Open</a></div>
+      <div class="linkcard"><b>Keepsake</b><span class="u" id="u-keep"></span><button class="btn small ghost" data-copy="u-keep">Copy</button> <a class="btn small ghost" id="a-keep" target="_blank">Open</a></div>
+    </div>
+
+    <div class="qrbox">
+      <img id="qr-img" alt="QR code for the guest link">
+      <div>
+        <b>The QR that goes in the room.</b>
+        <p class="sub" style="margin:4px 0 10px">Deliberately small and quiet — print it, or let the wall show it in its corner. It points at the guest link.</p>
+        <a class="btn small ghost" id="qr-dl" download="partywall-qr.png">Download PNG</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:18px">House rules</h2>
+      <p class="sub">The doorman applies these to every incoming photo, on top of its baseline (no nudity, nothing cruel, no gore).</p>
+      <div class="rules-line">
+        <textarea id="ev-rules" style="min-height:70px"></textarea>
+        <button class="btn small" id="rules-save">Save</button>
+      </div>
+      <div class="err" id="rules-msg"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 style="font-size:18px">Wall display</h2>
+      <p class="sub">How the projected wall paces its show. It cycles through every photo on a loop — nobody's shot gets stranded off-screen.</p>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:170px">
+          <label for="w-show">Photos per slide</label>
+          <select id="w-show" style="width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:var(--body);font-size:15px;color:var(--ink)">
+            <option value="auto">Auto — smart tiling</option>
+            <option value="1">1 — one at a time</option>
+            <option value="2">2 side by side</option>
+            <option value="3">3 side by side</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:140px">
+          <label for="w-dwell">Seconds per slide</label>
+          <input id="w-dwell" type="number" min="3" max="60" step="1">
+        </div>
+        <div style="flex:1;min-width:170px">
+          <label for="w-dynamic" style="margin-bottom:10px">Layout variety</label>
+          <label style="display:flex;align-items:center;gap:8px;font-family:var(--body);font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0;cursor:pointer">
+            <input id="w-dynamic" type="checkbox" style="width:auto"> Mix up the layouts
+          </label>
+        </div>
+        <div><button class="btn small" id="wall-save">Save</button></div>
+      </div>
+      <div class="err" id="wall-msg"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-f="all">All <span id="n-all"></span></button>
+      <button class="tab" data-f="pending">Waiting <span id="n-pending"></span></button>
+      <button class="tab" data-f="approved">On the wall <span id="n-approved"></span></button>
+      <button class="tab" data-f="rejected">Turned away <span id="n-rejected"></span></button>
+      <span style="flex:1"></span>
+      <button class="tab" id="end-btn" style="color:var(--wax)">End the event</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <footer>
+    partywall is the working build of the <a href="/waxwing/">Waxwing</a> concept · runs at <a href="https://ritual.industries">ritual.industries</a> · photos live only as long as the event does
+  </footer>
+</div>
+
+<script>
+const API = "/partywall/api";
+const $ = (id) => document.getElementById(id);
+let EV = null, CODE = "", FILTER = "all", timer = null;
+
+const recent = JSON.parse(localStorage.getItem("pw_events") || "[]");
+if (recent.length) {
+  $("recent").innerHTML = "<label>Recent walls on this device</label>" + recent.map(e =>
+    `<div style="margin:6px 0"><a href="#" data-eid="${e.id}" data-code="${e.code}" style="color:var(--ink)">${e.name}</a> <span class="tag">${e.id}</span></div>`).join("");
+  $("recent").querySelectorAll("a[data-eid]").forEach(a => a.onclick = (ev) => {
+    ev.preventDefault(); openConsole(a.dataset.eid, a.dataset.code);
+  });
+}
+
+$("c-go").onclick = async () => {
+  $("c-err").textContent = "";
+  const body = { name: $("c-name").value, host: $("c-host").value, rules: $("c-rules").value };
+  const r = await fetch(API + "/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) { $("c-err").textContent = d.error || "something went wrong"; return; }
+  recent.unshift({ id: d.eventId, code: d.hostCode, name: body.name });
+  localStorage.setItem("pw_events", JSON.stringify(recent.slice(0, 8)));
+  openConsole(d.eventId, d.hostCode);
+};
+$("o-go").onclick = () => openConsole($("o-id").value.trim(), $("o-code").value.trim().toUpperCase());
+
+// deep link: /partywall/?e=<eventId>&c=<hostCode> opens the console directly
+const qp = new URLSearchParams(location.search);
+if (qp.get("e") && qp.get("c")) openConsole(qp.get("e"), qp.get("c").toUpperCase());
+
+async function openConsole(id, code) {
+  const r = await fetch(`${API}/photos?event=${encodeURIComponent(id)}&code=${encodeURIComponent(code)}`);
+  const d = await r.json();
+  if (!r.ok || !d.isHost) { $("o-err").textContent = (d && d.error) || "bad event id or host code"; return; }
+  EV = d.event; CODE = code;
+  $("home").classList.add("hidden"); $("console").classList.remove("hidden");
+  $("ev-name").textContent = EV.name; $("ev-id").textContent = EV.id; $("ev-code").textContent = CODE;
+  const base = location.origin + "/partywall";
+  const guest = `${base}/e/${EV.id}`;
+  setLink("u-guest", "a-guest", guest); setLink("u-wall", "a-wall", `${base}/wall/${EV.id}`); setLink("u-keep", "a-keep", `${base}/k/${EV.id}`);
+  const q = qrcode(0, "M"); q.addData(guest); q.make();
+  const png = q.createDataURL(8, 16);
+  $("qr-img").src = png; $("qr-dl").href = png;
+  render(d);
+  // rules come back on the host-authenticated photos call — server is the source of truth
+  $("ev-rules").value = d.rules ?? JSON.parse(localStorage.getItem("pw_rules_" + EV.id) || '""');
+  const w = d.wall || { show: "auto", dwell: 7, dynamic: true };
+  $("w-show").value = String(w.show);
+  $("w-dwell").value = w.dwell;
+  $("w-dynamic").checked = w.dynamic !== false;
+  clearInterval(timer); timer = setInterval(refresh, 5000);
+}
+function setLink(u, a, href) { $(u).textContent = href; $(a).href = href; }
+$("rules-save").onclick = async () => {
+  const rules = $("ev-rules").value;
+  const r = await fetch(API + "/rules", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: EV.id, code: CODE, rules }) });
+  $("rules-msg").textContent = r.ok ? "saved — applies to every photo from now on" : "couldn't save";
+  $("rules-msg").style.color = r.ok ? "#2c6e49" : "var(--wax)";
+  if (r.ok) localStorage.setItem("pw_rules_" + EV.id, JSON.stringify(rules));
+};
+$("wall-save").onclick = async () => {
+  const wall = { show: $("w-show").value, dwell: parseInt($("w-dwell").value, 10) || 7, dynamic: $("w-dynamic").checked };
+  const r = await fetch(API + "/wallcfg", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: EV.id, code: CODE, wall }) });
+  $("wall-msg").textContent = r.ok ? "saved — the wall picks it up within seconds" : "couldn't save";
+  $("wall-msg").style.color = r.ok ? "#2c6e49" : "var(--wax)";
+};
+
+async function refresh() {
+  const r = await fetch(`${API}/photos?event=${EV.id}&code=${encodeURIComponent(CODE)}`);
+  if (r.ok) render(await r.json());
+}
+function render(d) {
+  EV = d.event;
+  $("ev-status").textContent = EV.status; $("ev-status").className = "chip " + EV.status;
+  const ps = d.photos;
+  const counts = { all: ps.length, pending: 0, approved: 0, rejected: 0 };
+  ps.forEach(p => counts[p.status] = (counts[p.status] || 0) + 1);
+  ["all", "pending", "approved", "rejected"].forEach(k => $("n-" + k).textContent = counts[k] || 0);
+  const dm = $("doorman");
+  const online = d.doormanSeen && Date.now() - d.doormanSeen < 150000;
+  const line = counts.pending > 0 ? `<b>${counts.pending}</b> photo${counts.pending > 1 ? "s" : ""} in line` : "line is clear";
+  if (online) dm.innerHTML = `doorman: <b>on duty</b> · ${line}`;
+  else dm.innerHTML = `doorman: <span style="color:var(--wax)">off duty</span> · ${line}${counts.pending > 0 ? " — photos wait until the doorman starts on the host machine" : ""}`;
+  const show = ps.filter(p => FILTER === "all" || p.status === FILTER);
+  $("grid").innerHTML = show.map(p => `
+    <div class="ph">
+      <img src="${API}/img/${p.id}" loading="lazy" alt="">
+      <div class="m">
+        <span class="s ${p.status}">${p.status === "approved" ? "on the wall" : p.status === "rejected" ? "turned away" : "waiting"}</span>
+        <div>${esc(p.uploader) || "<span style='color:var(--muted)'>anonymous</span>"}</div>
+        ${p.caption ? `<div style="font-size:13px;margin:2px 0">“${esc(p.caption)}”</div>` : ""}
+        <div class="r">${esc(p.reason)}</div>
+        ${p.status !== "approved" ? `<button class="btn small approve" data-k="${p.kvKey}" data-s="approved">Put up</button> ` : ""}
+        ${p.status !== "rejected" ? `<button class="btn small reject" data-k="${p.kvKey}" data-s="rejected">Take down</button>` : ""}
+      </div>
+    </div>`).join("") || `<p style="color:var(--muted)">Nothing here yet.</p>`;
+  $("grid").querySelectorAll("button[data-k]").forEach(b => b.onclick = async () => {
+    await fetch(API + "/override", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: EV.id, code: CODE, kvKey: b.dataset.k, status: b.dataset.s }) });
+    refresh();
+  });
+}
+function esc(s) { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; }
+document.querySelectorAll(".tab[data-f]").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab[data-f]").forEach(x => x.classList.remove("on"));
+  t.classList.add("on"); FILTER = t.dataset.f; refresh();
+});
+$("end-btn").onclick = async () => {
+  if (!confirm("End the event? Uploads close; the wall and keepsake stay up.")) return;
+  await fetch(API + "/end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: EV.id, code: CODE }) });
+  refresh();
+};
+document.querySelectorAll("button[data-copy]").forEach(b => b.onclick = () => {
+  navigator.clipboard.writeText($(b.dataset.copy).textContent);
+  b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1200);
+});
+</script>
+</body>
+</html>

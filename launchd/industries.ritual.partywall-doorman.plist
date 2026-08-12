@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>industries.ritual.partywall-doorman</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>__REPO__/moderator/moderate.py</string>
+    <string>--interval</string>
+    <string>15</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__REPO__/moderator</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>15</integer>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/partywall-doorman.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/partywall-doorman.log</string>
+</dict>
+</plist>

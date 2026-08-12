@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keepsake — Partywall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<style>
+:root{--paper:#fbf4e7;--card:#fffdf7;--muted:#8a7c6c;--ink:#241c14;--wax:#c8372d;--tail:#e8b62c;--line:rgba(36,28,20,.12);
+--disp:"Fraunces",serif;--body:"Instrument Sans",sans-serif;--mono:"Spline Sans Mono",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body)}
+.wrap{max-width:1060px;margin:0 auto;padding:40px 22px 80px}
+.mark{font-family:var(--disp);font-weight:700;font-size:17px}.mark em{font-style:normal;color:var(--wax)}
+h1{font-family:var(--disp);font-weight:600;font-size:clamp(32px,6vw,56px);letter-spacing:-.02em;line-height:1.05;margin:26px 0 8px}
+.sub{color:var(--muted);font-size:16px;margin:0 0 8px}
+.meta{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bar{display:flex;gap:12px;align-items:center;margin:26px 0 10px;flex-wrap:wrap}
+.btn{display:inline-block;border:none;border-radius:10px;padding:13px 20px;font-family:var(--body);font-weight:600;font-size:15px;cursor:pointer;background:var(--wax);color:#fff;text-decoration:none}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.grid{columns:4 240px;column-gap:14px;margin-top:24px}
+.ph{break-inside:avoid;margin:0 0 14px;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.ph img{width:100%;display:block}
+.ph .m{padding:8px 12px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ph a{color:var(--muted)}
+footer{color:var(--muted);font-size:13px;margin-top:50px;border-top:1px solid var(--line);padding-top:22px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mark">party<em>wall</em></div>
+  <h1 id="ev-name">…</h1>
+  <p class="sub">Everything that made it onto the wall, kept. This link is the gift — send it whole.</p>
+  <div class="meta" id="meta"></div>
+  <div class="bar">
+    <button class="btn" id="zip">Download all (.zip)</button>
+    <button class="btn ghost" id="share">Copy this link</button>
+    <span class="meta" id="zipmsg"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <footer>made with partywall · <a href="/partywall/">start a wall of your own</a> · a <a href="https://ritual.industries">ritual industries</a> experiment</footer>
+</div>
+
+<script>
+const API = "/partywall/api";
+const eventId = (location.pathname.match(/\/k\/([0-9a-f]+)/) || [])[1] || "";
+const $ = (id) => document.getElementById(id);
+let PHOTOS = [], NAME = "keepsake";
+
+(async () => {
+  const r = await fetch(`${API}/bundle?event=${eventId}`);
+  if (!r.ok) { $("ev-name").textContent = "No keepsake here."; return; }
+  const d = await r.json();
+  NAME = d.event.name;
+  PHOTOS = d.photos; // newest first
+  $("ev-name").textContent = d.event.name;
+  const when = new Date(d.event.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  $("meta").textContent = `${PHOTOS.length} photo${PHOTOS.length === 1 ? "" : "s"} · ${when}${d.event.host ? " · hosted by " + d.event.host : ""}${d.event.status === "ended" ? "" : " · still live"}`;
+  $("grid").innerHTML = PHOTOS.map((p, i) => `
+    <div class="ph">
+      <img src="${API}/img/${p.id}" loading="lazy" alt="">
+      ${p.caption ? `<div class="m" style="padding-bottom:0;color:var(--ink)">“${esc(p.caption)}”</div>` : ""}
+      <div class="m"><span>${esc(p.uploader) || "anonymous"}</span><a href="${API}/img/${p.id}" download="partywall-${i + 1}.jpg">save</a></div>
+    </div>`).join("") || "<p class='sub'>Nothing landed on the wall (yet).</p>";
+})();
+
+$("share").onclick = () => { navigator.clipboard.writeText(location.href); $("share").textContent = "Copied"; setTimeout(() => $("share").textContent = "Copy this link", 1200); };
+
+$("zip").onclick = async () => {
+  if (!PHOTOS.length) return;
+  $("zip").disabled = true;
+  const zip = new JSZip();
+  const folder = zip.folder(NAME.replace(/[^\w\- ]+/g, "").trim() || "partywall");
+  for (let i = 0; i < PHOTOS.length; i++) {
+    $("zipmsg").textContent = `fetching ${i + 1}/${PHOTOS.length}…`;
+    const blob = await (await fetch(`${API}/img/${PHOTOS[i].id}`)).blob();
+    const who = (PHOTOS[i].uploader || "anon").replace(/[^\w\-]+/g, "_").slice(0, 24);
+    folder.file(`${String(i + 1).padStart(3, "0")}-${who}.jpg`, blob);
+  }
+  $("zipmsg").textContent = "zipping…";
+  const blob = await zip.generateAsync({ type: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (NAME.replace(/[^\w\- ]+/g, "").trim() || "partywall") + ".zip";
+  a.click();
+  $("zipmsg").textContent = "done — check your downloads";
+  $("zip").disabled = false;
+};
+function esc(s) { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; }
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add your photos — Partywall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--room:#191410;--paper:#fbf4e7;--card:#fffdf7;--muted:#8a7c6c;--ink:#241c14;--wax:#c8372d;--wax-deep:#8f2119;--tail:#e8b62c;--line:rgba(36,28,20,.12);
+--disp:"Fraunces",serif;--body:"Instrument Sans",sans-serif;--mono:"Spline Sans Mono",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.5}
+.wrap{max-width:460px;margin:0 auto;padding:26px 20px 60px}
+.mark{font-family:var(--disp);font-weight:700;font-size:17px}.mark em{font-style:normal;color:var(--wax)}
+h1{font-family:var(--disp);font-weight:600;font-size:clamp(26px,7vw,34px);line-height:1.1;letter-spacing:-.02em;margin:22px 0 6px}
+.sub{color:var(--muted);font-size:15px;margin:0 0 22px}
+label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:var(--body);font-size:16px;color:var(--ink)}
+input:focus{outline:2px solid var(--tail);border-color:transparent}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:20px;padding:20px;border:none;border-radius:14px;background:var(--wax);color:#fff;font-family:var(--body);font-weight:600;font-size:17px;cursor:pointer}
+.big:active{background:var(--wax-deep)}
+.note{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:12px;letter-spacing:.06em}
+.item{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:14px}
+.item img{width:64px;height:64px;object-fit:cover;border-radius:9px;background:#eee}
+.item .st{font-size:14px;font-weight:500}
+.item .why{font-size:12.5px;color:var(--muted);margin-top:2px}
+.st.ok{color:#2c6e49}.st.no{color:var(--wax)}.st.wait{color:#a07d1c}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid #a07d1c44;border-top-color:#a07d1c;border-radius:50%;animation:r .8s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes r{to{transform:rotate(360deg)}}
+.ended{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mark">party<em>wall</em></div>
+  <h1 id="ev-name">…</h1>
+  <p class="sub" id="sub">Your photos go straight to the wall in the room — after the doorman takes a quick look.</p>
+
+  <div id="form">
+    <label for="who">Who's this from? <span style="text-transform:none;letter-spacing:0">(optional — shows on the wall)</span></label>
+    <input id="who" placeholder="Your name" autocomplete="name">
+    <label for="cap">Say something about it <span style="text-transform:none;letter-spacing:0">(optional — shows with the photo)</span></label>
+    <input id="cap" placeholder="Caught mid-toast 🥂" maxlength="140" autocomplete="off">
+    <button class="big" id="pick">📷&ensp;Add photos</button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <p class="note">no app, no account — photos only, checked by the doorman</p>
+  </div>
+  <div id="ended" class="ended" style="display:none">
+    <b>That's a wrap.</b>
+    <p class="sub" style="margin:6px 0 0">This event has ended and the wall is closed to new photos.</p>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<script>
+const API = "/partywall/api";
+const eventId = (location.pathname.match(/\/e\/([0-9a-f]+)/) || [])[1] || "";
+const $ = (id) => document.getElementById(id);
+$("who").value = localStorage.getItem("pw_name") || "";
+
+(async () => {
+  const r = await fetch(`${API}/events/${eventId}`);
+  if (!r.ok) { $("ev-name").textContent = "Hmm — no event here."; $("sub").textContent = "Check the QR or link you followed."; $("form").style.display = "none"; return; }
+  const ev = await r.json();
+  $("ev-name").textContent = ev.name;
+  if (ev.status !== "live") { $("form").style.display = "none"; $("ended").style.display = "block"; }
+  else if (!ev.doormanSeen || Date.now() - ev.doormanSeen > 150000) {
+    $("sub").textContent = "The doorman is off duty right now — photos you send will wait in line and appear once it's back.";
+  }
+})();
+
+$("pick").onclick = () => $("file").click();
+$("file").onchange = async (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  const caption = $("cap").value.trim();
+  $("cap").value = ""; // one note per batch — clear so the next photo starts fresh
+  for (const f of files) upload(f, caption);
+};
+
+async function compress(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const MAX = 1600;
+    const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function upload(file, caption) {
+  const row = document.createElement("div");
+  row.className = "item";
+  row.innerHTML = `<img><div><div class="st wait"><span class="spin"></span>Sending…</div><div class="why"></div></div>`;
+  $("list").prepend(row);
+  const [imgEl, stEl, whyEl] = [row.querySelector("img"), row.querySelector(".st"), row.querySelector(".why")];
+  try {
+    const dataUrl = await compress(file);
+    imgEl.src = dataUrl;
+    const uploader = $("who").value.trim();
+    if (uploader) localStorage.setItem("pw_name", uploader);
+    const r = await fetch(API + "/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, uploader, caption, dataUrl }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "upload failed");
+    stEl.innerHTML = `<span class="spin"></span>With the doorman…`;
+    poll(d.kvKey, stEl, whyEl, 0);
+  } catch (err) {
+    stEl.className = "st no"; stEl.textContent = "Couldn't send";
+    whyEl.textContent = err.message;
+  }
+}
+
+async function poll(k, stEl, whyEl, n) {
+  if (n > 60) { stEl.className = "st wait"; stEl.textContent = "Still in line…"; whyEl.textContent = "It'll appear once checked — you can put your phone away."; return; }
+  const r = await fetch(`${API}/status?k=${encodeURIComponent(k)}`);
+  if (r.ok) {
+    const d = await r.json();
+    if (d.status === "approved") { stEl.className = "st ok"; stEl.textContent = "You're on the wall ✓"; whyEl.textContent = ""; return; }
+    if (d.status === "rejected") { stEl.className = "st no"; stEl.textContent = "The doorman passed on this one"; whyEl.textContent = d.reason || ""; return; }
+  }
+  setTimeout(() => poll(k, stEl, whyEl, n + 1), 3000);
+}
+</script>
+</body>
+</html>

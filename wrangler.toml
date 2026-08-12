@@ -1,0 +1,14 @@
+name = "partywall"
+main = "worker.js"
+compatibility_date = "2025-09-27"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/partywall/api/*", "/partywall/e/*", "/partywall/wall/*", "/partywall/k/*"]
+
+# Create your own namespace: npx wrangler kv namespace create PW_KV
+# then paste the id it prints below.
+[[kv_namespaces]]
+binding = "PW_KV"
+id = "YOUR_KV_NAMESPACE_ID"
